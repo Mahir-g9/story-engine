@@ -21,3 +21,6 @@ Starter_2.0_Rig, Starter_Blocky_Rig, Starter_Boy_Rig, Starter_Girl_Rig, Starter_
 ## Faces (MUST give every character a face PNG)
 Use exact names from https://cdn.jsdelivr.net/gh/Mahir-g9/story-engine@v1.0.0/faces.json
 Change the face when the emotion changes. Examples: "Winning Smile", "Shocked", "Mildly Irritated Face".
+
+## Extra skills
+Read only the file in skills/ that the task needs. Engine commands and the GLB and face rules above override them.
