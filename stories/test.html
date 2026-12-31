@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="margin:0;background:#000">
+<script src="https://cdn.jsdelivr.net/gh/Mahir-g9/story-engine@v1.0.0/engine.js"></script>
+<script>
+genre("horror"); water(); rain();
+character("boy", { at:[-2,0,0] });
+shot({ seconds:4, from:[0,2,8], to:[0,1.8,6], caption:"The lake was too quiet that night.", actions:{ boy:{ to:[0,0,0] } } });
+shot({ seconds:3, from:[0,1.8,3.5], look:[0,1.6,0], shake:0.03, caption:"Then something moved.", actions:{ boy:{ face:"Shocked" } } });
+play();
+</script>

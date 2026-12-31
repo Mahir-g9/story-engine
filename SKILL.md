@@ -24,3 +24,6 @@ Change the face when the emotion changes. Examples: "Winning Smile", "Shocked", 
 
 ## Extra skills
 Read only the file in skills/ that the task needs. Engine commands and the GLB and face rules above override them.
+
+## Making the MP4
+Output HTML code only. Never use a video generation tool. Save the HTML as stories/NAME.html in this repo; GitHub Actions runs render.js (Node.js) and makes the MP4.
