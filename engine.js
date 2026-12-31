@@ -68,7 +68,7 @@ window.play = async () => {
     }
     actors[id] = { root, bones, face, c };
   }
-  const extras = (await Promise.all(S.custom.map(f => f({ THREE, scene:sc, camera:cam, actors })))).filter(f => typeof f === "function");
+  const extras = (await Promise.all(S.custom.map(f => f({ THREE, scene:sc, camera:cam, actors, renderer:r })))).filter(f => typeof f === "function");
   const X = new THREE.Vector3(1,0,0), q = new THREE.Quaternion(), pq = new THREE.Quaternion();
   const swing = (b, angle) => {
     if (!b) return;
