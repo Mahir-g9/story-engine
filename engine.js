@@ -68,7 +68,7 @@ window.play = async () => {
     }
     actors[id] = { root, bones, face, c };
   }
-  const extras = S.custom.map(f => f({ THREE, scene:sc, camera:cam, actors })).filter(f => typeof f === "function");
+  const extras = (await Promise.all(S.custom.map(f => f({ THREE, scene:sc, camera:cam, actors })))).filter(f => typeof f === "function");
   const X = new THREE.Vector3(1,0,0), q = new THREE.Quaternion(), pq = new THREE.Quaternion();
   const swing = (b, angle) => {
     if (!b) return;
@@ -122,4 +122,54 @@ window.play = async () => {
   const loop = ms => { if (playing) { now = (now + Math.max(ms-last,0)/1000) % window.DURATION; bar.value = now; window.seek(now); } last = ms; requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 };
+})();
+
+(() => {
+  const step = i => [i%2 ? 1.1 : -1.1, 0.7*(i+1), -1.6*i];
+  const rock = (THREE, base) => {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const g = c.getContext("2d"); g.fillStyle = base; g.fillRect(0,0,512,512);
+    let n = 7; const rnd = () => (n = (n*16807) % 2147483647) / 2147483647;
+    for (let i=0;i<9000;i++) { g.fillStyle = rnd()>0.5 ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.2)"; g.beginPath(); g.arc(rnd()*512, rnd()*512, rnd()*rnd()*14+1, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map:t, bumpMap:t, bumpScale:3, roughness:0.95 });
+  };
+  const block = (THREE, scene, size, pos, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
+    m.position.set(...pos); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+  };
+  window.mountain = (o={}) => custom(({ THREE, scene }) => {
+    const mat = rock(THREE, o.color || "#6e655c");
+    for (let i=0;i<(o.steps||8);i++) { const [x,y,z] = step(i); block(THREE, scene, [2.2,y,1.4], [x,y/2,z], mat); }
+  });
+  window.hopper = (o={}) => custom(({ THREE, scene }) => {
+    const size = 0.5, box = block(THREE, scene, [size,size,size], [0,0,0], rock(THREE, o.color || "#d33"));
+    const points = [[0,0,1.8], ...Array.from({ length:o.steps||8 }, (_,i) => step(i))];
+    const hop = o.hop || 1.4, side = o.side || 0;
+    return t => {
+      const u = Math.max(t - (o.delay||0), 0) / hop, i = Math.min(Math.floor(u), points.length-1);
+      const a = points[i], b = points[Math.min(i+1, points.length-1)];
+      const moving = i < points.length-1, k = moving ? Math.max((u-i-0.3)/0.7, 0) : 0;
+      const squash = moving && k===0 && u>0 ? Math.sin(Math.min((u-i)/0.3,1)*Math.PI)*0.25 : 0;
+      box.scale.set(1+squash, 1-squash, 1+squash);
+      box.position.set(a[0]+(b[0]-a[0])*k+side, a[1]+(b[1]-a[1])*k + Math.sin(k*Math.PI)*1.1 + size*(1-squash)/2, a[2]+(b[2]-a[2])*k);
+      box.rotation.x = -k*Math.PI*2;
+      if (k>0) box.position.y += Math.abs(Math.sin(k*Math.PI*2))*size*0.2;
+    };
+  });
+  window.tumble = (o={}) => custom(async ({ THREE, scene }) => {
+    const C = await import("https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/+esm");
+    const world = new C.World({ gravity:new C.Vec3(0,-9.8,0) });
+    const floor = new C.Body({ mass:0, shape:new C.Plane() }); floor.quaternion.setFromEuler(-Math.PI/2,0,0); world.addBody(floor);
+    for (let i=0;i<(o.steps||8);i++) { const [x,y,z] = step(i); world.addBody(new C.Body({ mass:0, shape:new C.Box(new C.Vec3(1.1,y/2,0.7)), position:new C.Vec3(x,y/2,z) })); }
+    const mat = rock(THREE, o.color || "#8a6a45"), at = o.at || [0,9,-6], items = [];
+    for (let i=0;i<(o.count||12);i++) {
+      const pos = [at[0]+(i%4-1.5)*0.6, at[1]+i*0.5, at[2]+(i%3)*0.4];
+      const body = new C.Body({ mass:1, shape:new C.Box(new C.Vec3(0.2,0.2,0.2)), position:new C.Vec3(...pos) });
+      body.angularVelocity.set(i%5-2, i%3-1, i%4-2); world.addBody(body);
+      items.push({ body, mesh:block(THREE, scene, [0.4,0.4,0.4], pos, mat), frames:[] });
+    }
+    for (let f=0; f<(o.seconds||20)*60; f++) { world.step(1/60); for (const it of items) it.frames.push([it.body.position.toArray(), it.body.quaternion.toArray()]); }
+    return t => { for (const it of items) { const fr = it.frames[Math.min(Math.floor(Math.max(t-(o.delay||0),0)*60), it.frames.length-1)]; it.mesh.position.set(...fr[0]); it.mesh.quaternion.set(...fr[1]); } };
+  });
 })();
